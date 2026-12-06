@@ -26,3 +26,27 @@ models:
     marts:
       +materialized: table
       +schema: marts
+
+# ── SAP-style procurement module: KPI definitions (agreed 6 Dec 2026) ──
+vars:
+  sap_data_cutoff_date: '2024-06-30'    # last day with posted goods movements
+  sap_otif_early_tolerance_days: 3      # up to 3 days early still counts as on time
+  sap_otif_late_tolerance_days: 0       # any day late counts as late
+  sap_in_full_tolerance_pct: 0.02       # in full = at least 98% of scheduled qty accepted (SAP under-delivery tolerance, EKPO-UNTTO)
+
+  # ── Supplier scorecard (agreed 6 Dec 2026) ──
+  # Weights: delivery and quality first — a missing or bad part stops the line.
+  sap_score_weight_otif: 0.40
+  sap_score_weight_quality: 0.30
+  sap_score_weight_stability: 0.15
+  sap_score_weight_price: 0.15
+  # Fixed targets: [value scoring 0 points, value scoring 100 points]
+  sap_score_otif_range: [0.50, 0.95]          # OTIF share of schedule lines
+  sap_score_reject_range: [0.05, 0.005]       # rejected qty / inspected qty
+  sap_score_stability_range: [7.0, 1.0]       # std dev of arrival vs promise, days
+  sap_score_ppv_range: [0.03, 0.0]            # PPV as share of contract value
+  # Grades: A ≥ 80 preferred, B 60–79 monitor, C < 60 improvement plan
+  sap_grade_a_min: 80
+  sap_grade_b_min: 60
+  # Quarters with fewer due schedule lines are flagged as low volume (score less reliable)
+  sap_score_min_lines: 20

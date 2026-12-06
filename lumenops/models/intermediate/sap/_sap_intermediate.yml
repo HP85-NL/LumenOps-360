@@ -1,0 +1,58 @@
+version: 2
+
+# KPI logic for the SAP-style procurement module (simulated data).
+# Definitions agreed 6 Dec 2026 — see vars in dbt_project.yml.
+
+models:
+  - name: int_sap_schedule_line_otif
+    description: >
+      OTIF per delivery schedule line. On time = first accepted goods arrive
+      from 3 days early to 0 days late. In full = at least 98% of the line
+      quantity accepted (after inspection) by the promised date, matching SAP's
+      under-delivery tolerance (EKPO-UNTTO). Receipts are allocated
+      to schedule lines first-in-first-out.
+    columns:
+      - name: schedule_line_key
+        tests:
+          - unique
+          - not_null
+      - name: vendor_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_vendor')
+              field: vendor_id
+      - name: otif_status
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['OTIF', 'TOO_EARLY', 'LATE', 'SHORT', 'NOT_DELIVERED', 'NOT_DUE']
+
+  - name: int_sap_price_variance
+    description: >
+      PPV (purchase price variance) per PO item = (PO price − contract price
+      valid on the PO date) × PO quantity. Positive = unfavourable.
+    columns:
+      - name: po_item_key
+        tests:
+          - unique
+          - not_null
+      - name: contract_price_eur
+        description: "Must always find a valid info record price"
+        tests:
+          - not_null
+      - name: ppv_direction
+        tests:
+          - accepted_values:
+              values: ['UNFAVOURABLE', 'FAVOURABLE', 'AT_CONTRACT']
+
+  - name: int_sap_inbound_quality
+    description: "Inbound quality per goods receipt inspection lot"
+    columns:
+      - name: inspection_lot_id
+        tests:
+          - unique
+          - not_null
+      - name: receipt_date
+        tests:
+          - not_null

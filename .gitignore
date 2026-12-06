@@ -22,3 +22,11 @@ desktop.ini
 
 # Power BI temp files
 *.pbix.tmp
+
+# Large media and personal files (keep outside the repository)
+*.mp4
+*.mov
+*.pptx
+
+# dbt local user settings
+lumenops/.user.yml

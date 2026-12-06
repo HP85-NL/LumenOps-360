@@ -1,0 +1,39 @@
+version: 2
+
+models:
+  - name: mart_supplier_scorecard
+    description: >
+      Supplier scorecard per vendor per quarter, plus a TOTAL row per vendor.
+      Score = 40% OTIF + 30% quality + 15% lead-time stability + 15% price,
+      each KPI scored 0–100 on fixed targets (dbt_project.yml).
+      Grade A ≥ 80 preferred, B 60–79 monitor, C < 60 improvement plan.
+      SAP S/4HANA-style data model, simulated.
+    columns:
+      - name: scorecard_key
+        tests:
+          - unique
+          - not_null
+      - name: period_type
+        tests:
+          - accepted_values:
+              values: ['QUARTER', 'TOTAL']
+      - name: supplier_score
+        tests:
+          - not_null
+      - name: supplier_grade
+        tests:
+          - not_null
+          - accepted_values:
+              values: ['A', 'B', 'C']
+
+  - name: mart_supplier_otif_lines
+    description: "One row per due schedule line — drill-through for the scorecard. Simulated data."
+    columns:
+      - name: schedule_line_key
+        tests:
+          - unique
+          - not_null
+      - name: otif_status
+        tests:
+          - accepted_values:
+              values: ['OTIF', 'TOO_EARLY', 'LATE', 'SHORT', 'NOT_DELIVERED']

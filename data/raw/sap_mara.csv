@@ -1,0 +1,16 @@
+matnr,maktx,mtart,matkl,meins
+PCB-PNL-001,"PCB panel, aluminium core",ROH,PCB,ST
+PCB-STR-001,"PCB strip, edge-lit",ROH,PCB,ST
+PCB-RND-001,"PCB round, bulb",ROH,PCB,ST
+LED-SMD-001,LED chip SMD 2835,ROH,LED_CHIP,ST
+LED-COB-001,COB module 15W,ROH,LED_CHIP,ST
+DRV-STD-001,LED driver 40W constant current,ROH,DRIVER,ST
+DRV-HV-001,LED driver 150W high voltage,ROH,DRIVER,ST
+DRV-CMP-001,LED driver compact (bulb/COB),ROH,DRIVER,ST
+HSG-DCS-001,Housing die-cast aluminium,ROH,HOUSING,ST
+HSG-FIN-001,Housing finned (high bay),ROH,HOUSING,ST
+HSG-ALU-001,Housing aluminium downlight,ROH,HOUSING,ST
+HSG-PC-001,Housing polycarbonate,ROH,HOUSING,ST
+OPT-LNS-001,Lens array PMMA,ROH,OPTICS,ST
+OPT-DIF-001,Diffuser opal PC,ROH,OPTICS,ST
+OPT-LGP-001,Light guide plate 600x600,ROH,OPTICS,ST

@@ -17,7 +17,7 @@
 </p>
 
 <p align="center">
-  <a href="https://app.powerbi.com/view?r=eyJrIjoiODcwMWMyM2UtZmJlZC00Y2ZmLTgyNjEtOGJhODFiYmJiMzk3IiwidCI6ImM2ZTU0OWIzLTVmNDUtNDAzMi1hYWU5LWQ0MjQ0ZGM1YjJjNCJ9">🔗 Live Dashboard</a> · <a href="docs/methodology.md">📘 Methodology</a> · <a href="docs/kpi_definitions.md">📊 KPI Definitions</a> · <a href="docs/case_study_5_whys.md">🔍 5 Whys Case Study</a>
+  <a href="https://app.powerbi.com/view?r=eyJrIjoiODcwMWMyM2UtZmJlZC00Y2ZmLTgyNjEtOGJhODFiYmJiMzk3IiwidCI6ImM2ZTU0OWIzLTVmNDUtNDAzMi1hYWU5LWQ0MjQ0ZGM1YjJjNCJ9">🔗 Live Dashboard</a> · <a href="docs/methodology.md">📘 Methodology</a> · <a href="docs/kpi_definitions.md">📊 KPI Definitions</a> · <a href="docs/case_study_5_whys.md">🔍 5 Whys Case Study</a> · <a href="docs/sap_procurement_module.md">🏭 Supplier Module (SAP-style)</a>
 </p>
 
 ---
@@ -73,6 +73,27 @@ Supplier reliability scorecard, single-source dependency mapping, lead time vari
 ### Page 6 — Strategic Scenarios
 ![Strategic Scenarios](powerbi/screenshots/page6_strategic_scenarios.png)
 Schedule volatility cost, changeover hours analysis, and three improvement scenarios: schedule freeze, staffing optimization, and line consolidation — each quantified in monthly euros.
+
+---
+
+## Supplier Performance Module — SAP S/4HANA-style Data Model (simulated)
+
+> *Which suppliers deliver usable parts on time — and what does the cheapest supplier really cost?*
+
+An extension that models LumenTech BV's purchase-to-receipt process in SAP MM/QM table structures — **LFA1, MARA, EINE, EKKO, EKPO, EKET, MSEG, QALS** — for 8 component vendors (PCBs, LED chips, drivers, housings, optics). Raw SAP fields are renamed and typed in dbt staging, and the KPI logic sits in the intermediate layer, following the rest of the project.
+
+| Measure | Result (simulated, Jan 2023 – Jun 2024) |
+|---|---|
+| Supplier OTIF (on time, in full) | **68.4%** of 1,080 due schedule lines, against a 95% target |
+| Spend with C-grade vendors | **€3.0M — 47.3%** of €6.3M component spend |
+| Rejected material at goods receipt inspection | **€109K** (2.19% of inspected quantity) |
+| Price paid above contract (PPV) | **€30.6K** (0.48% of spend) |
+
+- **OTIF per delivery schedule line** — on time = −3 to +0 days; in full = ≥ 98% of the quantity *accepted after inspection* (SAP under-delivery tolerance logic). Receipts are matched to schedule lines first-in-first-out.
+- **Supplier scorecard** — 40% OTIF · 30% quality · 15% lead-time stability · 15% price, on fixed 0–100 targets; grades A (preferred) · B (monitor) · C (improvement plan), per quarter and for 18 months.
+- **71 additional dbt tests** — including reconciliation tests that prove schedule lines, inspection lots and returns balance.
+
+**Label:** SAP S/4HANA-style data model, simulated — no SAP system was used; vendor behaviour is defined in `src/config_procurement.py`. Full method, field mapping and limitations: [`docs/sap_procurement_module.md`](docs/sap_procurement_module.md). Power BI page in build: [`docs/powerbi_page7_supplier_scorecard_spec.md`](docs/powerbi_page7_supplier_scorecard_spec.md).
 
 ---
 
@@ -203,9 +224,9 @@ Sources: Signify 2024 Annual Report, Q4 2024 Earnings Call, OECD Economic Survey
 
 | Layer | Tool | Detail |
 |-------|------|--------|
-| Data Generation | Python (pandas, numpy, faker) | Seeded (42), 14 tables, 18 months of daily data (Jan 2023 – Jun 2024) |
+| Data Generation | Python (pandas, numpy, faker) | Seeded (42 + 4242), 22 tables — 14 operations + 8 SAP-style procurement — 18 months (Jan 2023 – Jun 2024) |
 | Storage | DuckDB | Zero-infrastructure, file-based analytical database |
-| Transformation | dbt (dbt-duckdb) | 27 models across staging / intermediate / marts, 61 passing tests |
+| Transformation | dbt (dbt-duckdb) | 40 models across staging / intermediate / marts, 132 passing tests |
 | Visualization | Power BI Desktop | 6 dashboard pages, custom JSON theme, ODBC connection to DuckDB |
 | Analysis | Jupyter (scipy, statsmodels, matplotlib) | EDA, SPC control charts, hypothesis testing |
 
@@ -213,7 +234,8 @@ Sources: Signify 2024 Annual Report, Q4 2024 Earnings Call, OECD Economic Survey
 
 ```
 models/
-├── staging/          Raw → clean, renamed, typed (14 models)
+├── staging/          Raw → clean, renamed, typed (14 + 8 models)
+│   └── sap/          LFA1, MARA, EINE, EKKO, EKPO, EKET, MSEG, QALS → readable names
 ├── intermediate/     Business logic + KPI calculations (7 models)
 │   ├── int_oee_daily.sql
 │   ├── int_fpy_by_batch.sql
@@ -221,14 +243,18 @@ models/
 │   ├── int_copq_monthly.sql
 │   ├── int_staffing_impact.sql
 │   ├── int_supplier_reliability.sql
-│   └── int_schedule_volatility.sql
-└── marts/            1:1 with Power BI pages (6 models)
+│   ├── int_schedule_volatility.sql
+│   └── sap/          OTIF per schedule line, PPV, inbound quality (3 models)
+└── marts/            1:1 with Power BI pages (6 + 2 models)
     ├── mart_executive_overview.sql      → Page 1
     ├── mart_schedule_adherence.sql      → Page 2
     ├── mart_oee_workforce.sql           → Page 3
     ├── mart_quality_fpy.sql             → Page 4
     ├── mart_material_supplier.sql       → Page 5
-    └── mart_strategic_scenarios.sql     → Page 6
+    ├── mart_strategic_scenarios.sql     → Page 6
+    └── sap/
+        ├── mart_supplier_scorecard.sql  → Page 7 (in build)
+        └── mart_supplier_otif_lines.sql → Page 7 drill-through
 ```
 
 Business logic lives entirely in dbt — Power BI handles visualization only.
@@ -258,24 +284,30 @@ LumenOps-360/
 │   ├── kpi_definitions.md              # KPI formulas + validated baselines
 │   ├── methodology.md                  # DMAIC, TPM, TOC, Lean, SPC applied
 │   ├── case_study_5_whys.md            # Root cause trace: OTD → changeover
+│   ├── sap_procurement_module.md       # SAP-style supplier module: mapping, KPIs, limits
+│   ├── powerbi_page7_supplier_scorecard_spec.md  # Build spec for Page 7
 │   └── fishbone_housing_damage.md      # Ishikawa analysis for Outdoor defects
 ├── src/
 │   ├── generate_data.py                # Reproducible data generator (seed=42)
+│   ├── generate_procurement.py         # SAP-style procurement generator (seed=4242)
 │   ├── load_to_duckdb.py               # CSV → DuckDB loader with integrity checks
-│   └── config.py                       # Simulation parameters
+│   ├── config.py                       # Simulation parameters
+│   └── config_procurement.py           # Vendor profiles + procurement parameters
 ├── lumenops/                           # dbt project root
 │   ├── dbt_project.yml
 │   ├── profiles.yml
+│   ├── macros/score_linear.sql         # KPI → 0–100 points
+│   ├── tests/                          # 6 singular reconciliation tests
 │   └── models/
-│       ├── staging/                    # 14 models
-│       ├── intermediate/              # 7 models
-│       └── marts/                     # 6 models
+│       ├── staging/                    # 14 + 8 SAP models
+│       ├── intermediate/              # 7 + 3 SAP models
+│       └── marts/                     # 6 + 2 SAP models
 ├── notebooks/
 │   ├── 01_eda.ipynb                    # 38 cells — data profiling + baselines
 │   ├── 02_spc_control_charts.ipynb     # 27 cells — p-chart, X-bar/R, I-MR
 │   └── 03_hypothesis_testing.ipynb     # 5 hypotheses, all rejected at α = 0.05
 ├── data/
-│   └── raw/                            # 14 generated CSVs
+│   └── raw/                            # 22 generated CSVs (incl. 8 sap_*)
 ├── powerbi/
 │   ├── LumenOps.pbix
 │   └── LumenOps_360_Theme.json
@@ -300,6 +332,7 @@ pip install dbt-duckdb duckdb pandas numpy faker seaborn matplotlib scipy statsm
 # 3. Generate the data (seed=42 — identical output every run)
 cd src
 python generate_data.py
+python generate_procurement.py   # SAP-style procurement tables (seed=4242)
 
 # 4. Load into DuckDB
 python load_to_duckdb.py
@@ -307,7 +340,7 @@ python load_to_duckdb.py
 # 5. Run dbt transformations and tests
 cd ../lumenops
 dbt run --profiles-dir .
-dbt test --profiles-dir .       # 61 tests, all passing
+dbt test --profiles-dir .       # 132 tests, all passing
 
 # 6. Open notebooks or Power BI
 # Jupyter notebooks connect to ../data/lumenops.duckdb

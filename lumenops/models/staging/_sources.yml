@@ -33,3 +33,22 @@ sources:
         description: "Order dispatch records with days_late calculation"
       - name: fact_supplier_delivery
         description: "Inbound supplier deliveries with lead time and quality data"
+
+      # ── SAP S/4HANA-style procurement module (simulated) ──
+      # Loaded as text (all_varchar) like a raw SAP extract.
+      - name: sap_lfa1
+        description: "SAP LFA1 — vendor master (8 component vendors)"
+      - name: sap_mara
+        description: "SAP MARA/MAKT — material master for purchased components"
+      - name: sap_eine
+        description: "SAP EINE — purchasing info records with contract price validity"
+      - name: sap_ekko
+        description: "SAP EKKO — purchase order header"
+      - name: sap_ekpo
+        description: "SAP EKPO — purchase order item"
+      - name: sap_eket
+        description: "SAP EKET — delivery schedule lines (promised date and quantity)"
+      - name: sap_mseg
+        description: "SAP MSEG — material documents (101 goods receipt, 122 return to vendor)"
+      - name: sap_qals
+        description: "SAP QALS — goods receipt inspection lots with usage decision"

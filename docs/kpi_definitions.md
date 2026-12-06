@@ -194,6 +194,63 @@
 | **Finding** | Lines 2 & 3 are jointly the capacity constraint. Line 1 outperforms both (69.44% vs 67.31–67.86%). Confirmed in Notebook 3 (H3). |
 | **Business meaning** | Per Theory of Constraints, an hour lost at the bottleneck is an hour lost for the entire plant. An hour saved at a non-bottleneck is a mirage. |
 
+## Procurement & Supplier Performance (SAP S/4HANA-style module, simulated)
+
+Built on SAP MM-style tables (EKKO/EKPO/EKET purchase orders, MSEG goods movements, QALS inspection lots, EINE contract prices) for 8 component vendors. All thresholds below are dbt variables in `lumenops/dbt_project.yml`. Full method: [`sap_procurement_module.md`](sap_procurement_module.md).
+
+**Supplier OTIF — On Time, In Full**
+| Attribute | Detail |
+|---|---|
+| **Formula** | Schedule lines delivered on time AND in full / Schedule lines due |
+| **On time** | First accepted goods arrive between promised date − 3 days and promised date + 0 days |
+| **In full** | ≥ 98% of the scheduled quantity **accepted after inspection** by the promised date (2% mirrors SAP's under-delivery tolerance, EKPO-UNTTO) |
+| **Unit of measure** | Delivery schedule line (EKET), not PO — one PO item can have several promised dates |
+| **Target** | ≥ 95% (100 points in the scorecard) |
+| **Baseline** | 68.4% (1,080 schedule lines due, Jan 2023 – Jun 2024) |
+| **Source model** | `int_sap_schedule_line_otif`, `mart_supplier_scorecard`, `mart_supplier_otif_lines` |
+| **Business meaning** | Whether the production line got usable parts when promised. Measured on accepted quantity because rejected parts cannot be built into a fixture. Each missed line gets one root cause: LATE, SHORT, TOO_EARLY or NOT_DELIVERED. |
+
+**Arrival Spread (lead-time variability)**
+| Attribute | Detail |
+|---|---|
+| **Formula** | Standard deviation of (first accepted receipt date − promised date), in days |
+| **Target** | ≤ 1 day (100 points); 7 days = 0 points |
+| **Range** | 0.9 days (Brabant Power Systems) to 5.8 days (Guangdong OptoChip, Dongguan PowerDrive) |
+| **Source model** | `int_sap_schedule_line_otif` (`arrival_deviation_days`) |
+| **Business meaning** | Supplier predictability. A vendor that is late by a consistent 2 days can be planned around; one that swings ±6 days forces extra safety stock and working capital. |
+
+**Inbound Rejection Rate**
+| Attribute | Detail |
+|---|---|
+| **Formula** | Quantity rejected at goods receipt inspection / Quantity inspected |
+| **Companion metric** | Lot rejection rate = lots with usage decision R / lots decided |
+| **Target** | ≤ 0.5% (100 points); 5% = 0 points |
+| **Baseline** | 2.19% overall — €109K of rejected material |
+| **Source model** | `int_sap_inbound_quality` |
+| **Business meaning** | Quality escaping the supplier. Rejected parts are returned (movement type 122), delay production and are not counted towards "in full". |
+
+**PPV — Purchase Price Variance**
+| Attribute | Detail |
+|---|---|
+| **Formula** | (PO net price − contract price valid on the PO date) × PO quantity |
+| **Sign** | Positive = paid above contract (unfavourable); negative = below contract (favourable) |
+| **Target** | ≤ 0% of contract value (100 points); 3% = 0 points |
+| **Baseline** | €30.6K unfavourable on €6.3M spend (0.48%) |
+| **Source model** | `int_sap_price_variance` |
+| **Business meaning** | Price discipline. Unfavourable PPV here comes from expedite surcharges and spot buys — often a downstream cost of poor delivery reliability. |
+
+**Supplier Score and Grade**
+| Attribute | Detail |
+|---|---|
+| **Formula** | 40% OTIF score + 30% quality score + 15% stability score + 15% price score |
+| **Scoring** | Each KPI converted to 0–100 points on fixed linear targets (macro `score_linear`), so a score only moves when the vendor's own performance moves |
+| **Grades** | A ≥ 80 Preferred · B 60–79 Monitor · C < 60 Improvement plan |
+| **Periods** | Per quarter and for the full 18 months; quarters with < 20 due schedule lines are flagged `is_low_volume` |
+| **Source model** | `mart_supplier_scorecard` |
+| **Business meaning** | One comparable number per vendor for sourcing decisions and quarterly supplier reviews. Delivery and quality carry 70% of the weight because a missing or bad part stops the line; a price overrun only costs money. |
+
+---
+
 ---
 
 *Document generated as part of LumenOps 360 — Manufacturing Operations Intelligence.*

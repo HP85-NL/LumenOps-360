@@ -1,0 +1,171 @@
+version: 2
+
+# ══════════════════════════════════════════════════════════
+#  SAP S/4HANA-STYLE PROCUREMENT — STAGING (simulated data)
+#  Raw SAP field names are renamed here; KPI logic lives in
+#  the intermediate layer, as in the rest of the project.
+# ══════════════════════════════════════════════════════════
+
+models:
+  - name: stg_sap_vendor
+    description: "Vendor master (SAP LFA1). Four vendors map to dim_supplier via legacy_supplier_id."
+    columns:
+      - name: vendor_id
+        description: "SAP vendor number with leading zeros (lifnr) — join key (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: vendor_number
+        description: "Display form without leading zeros"
+      - name: legacy_supplier_id
+        description: "Link to stg_dim_supplier (null for the four new vendors)"
+        tests:
+          - relationships:
+              to: ref('stg_dim_supplier')
+              field: supplier_id
+
+  - name: stg_sap_material
+    description: "Purchased component master (SAP MARA/MAKT)"
+    columns:
+      - name: material_id
+        description: "Material number (matnr) (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: material_group
+        tests:
+          - accepted_values:
+              values: ['PCB', 'LED_CHIP', 'DRIVER', 'HOUSING', 'OPTICS']
+
+  - name: stg_sap_info_record
+    description: "Contract price per vendor and material, one row per validity period (SAP EINE)"
+    columns:
+      - name: info_record_price_key
+        description: "info_record_id + valid_from (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: vendor_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_vendor')
+              field: vendor_id
+      - name: material_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_material')
+              field: material_id
+      - name: contract_price_eur
+        tests:
+          - not_null
+
+  - name: stg_sap_po_header
+    description: "Purchase order header (SAP EKKO)"
+    columns:
+      - name: po_number
+        description: "Purchase order number (ebeln) (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: vendor_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_vendor')
+              field: vendor_id
+      - name: po_date
+        tests:
+          - not_null
+
+  - name: stg_sap_po_item
+    description: "Purchase order item (SAP EKPO)"
+    columns:
+      - name: po_item_key
+        description: "po_number + po_item (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: po_number
+        tests:
+          - relationships:
+              to: ref('stg_sap_po_header')
+              field: po_number
+      - name: material_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_material')
+              field: material_id
+      - name: info_record_id
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_info_record')
+              field: info_record_id
+
+  - name: stg_sap_schedule_line
+    description: "Delivery schedule lines (SAP EKET) — promised date and quantity per tranche"
+    columns:
+      - name: schedule_line_key
+        description: "po_number + po_item + schedule_line (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: po_item_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_po_item')
+              field: po_item_key
+      - name: promised_date
+        tests:
+          - not_null
+
+  - name: stg_sap_goods_movement
+    description: "Goods receipts and returns against purchase orders (SAP MSEG)"
+    columns:
+      - name: movement_key
+        description: "material_doc + doc_year + doc_item (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: movement_type
+        tests:
+          - accepted_values:
+              values: ['101', '122']
+      - name: debit_credit
+        tests:
+          - accepted_values:
+              values: ['S', 'H']
+      - name: po_item_key
+        tests:
+          - not_null
+          - relationships:
+              to: ref('stg_sap_po_item')
+              field: po_item_key
+      - name: posting_date
+        tests:
+          - not_null
+
+  - name: stg_sap_inspection_lot
+    description: "Goods receipt inspection lots (SAP QALS, inspection type 01)"
+    columns:
+      - name: inspection_lot_id
+        description: "Inspection lot number (prueflos) (PK)"
+        tests:
+          - unique
+          - not_null
+      - name: gr_movement_key
+        description: "The 101 goods receipt that created the lot"
+        tests:
+          - not_null
+          - unique
+          - relationships:
+              to: ref('stg_sap_goods_movement')
+              field: movement_key
+      - name: usage_decision_code
+        tests:
+          - accepted_values:
+              values: ['A', 'R']
