@@ -44,7 +44,7 @@ These are not hypothetical problems. They map directly to pain points that **Sig
 
 ---
 
-## Dashboard — Six Pages of Operational Intelligence
+## Dashboard — Seven Pages of Operational Intelligence
 
 <p align="center">
   <a href="https://app.powerbi.com/view?r=eyJrIjoiODcwMWMyM2UtZmJlZC00Y2ZmLTgyNjEtOGJhODFiYmJiMzk3IiwidCI6ImM2ZTU0OWIzLTVmNDUtNDAzMi1hYWU5LWQ0MjQ0ZGM1YjJjNCJ9"><strong>▶ Open Live Dashboard</strong></a>
@@ -74,6 +74,10 @@ Supplier reliability scorecard, single-source dependency mapping, lead time vari
 ![Strategic Scenarios](powerbi/screenshots/page6_strategic_scenarios.png)
 Schedule volatility cost, changeover hours analysis, and three improvement scenarios: schedule freeze, staffing optimization, and line consolidation — each quantified in monthly euros.
 
+### Page 7 — Supplier Scorecard (SAP S/4HANA-style, simulated)
+![Supplier Scorecard](powerbi/screenshots/page7_supplier_scorecard.png)
+Supplier OTIF per delivery schedule line, a weighted scorecard grading 8 component vendors A/B/C, the root causes behind missed lines, score by quarter, and spend against score. Shows that 47.3% of component spend sits with C-grade vendors.
+
 ---
 
 ## Supplier Performance Module — SAP S/4HANA-style Data Model (simulated)
@@ -93,7 +97,7 @@ An extension that models LumenTech BV's purchase-to-receipt process in SAP MM/QM
 - **Supplier scorecard** — 40% OTIF · 30% quality · 15% lead-time stability · 15% price, on fixed 0–100 targets; grades A (preferred) · B (monitor) · C (improvement plan), per quarter and for 18 months.
 - **71 additional dbt tests** — including reconciliation tests that prove schedule lines, inspection lots and returns balance.
 
-**Label:** SAP S/4HANA-style data model, simulated — no SAP system was used; vendor behaviour is defined in `src/config_procurement.py`. Full method, field mapping and limitations: [`docs/sap_procurement_module.md`](docs/sap_procurement_module.md). Power BI page in build: [`docs/powerbi_page7_supplier_scorecard_spec.md`](docs/powerbi_page7_supplier_scorecard_spec.md).
+**Label:** SAP S/4HANA-style data model, simulated — no SAP system was used; vendor behaviour is defined in `src/config_procurement.py`. Full method, field mapping and limitations: [`docs/sap_procurement_module.md`](docs/sap_procurement_module.md). Dashboard: Page 7 — Supplier Scorecard (build spec: [`docs/powerbi_page7_supplier_scorecard_spec.md`](docs/powerbi_page7_supplier_scorecard_spec.md)).
 
 ---
 
@@ -253,7 +257,7 @@ models/
     ├── mart_material_supplier.sql       → Page 5
     ├── mart_strategic_scenarios.sql     → Page 6
     └── sap/
-        ├── mart_supplier_scorecard.sql  → Page 7 (in build)
+        ├── mart_supplier_scorecard.sql  → Page 7
         └── mart_supplier_otif_lines.sql → Page 7 drill-through
 ```
 

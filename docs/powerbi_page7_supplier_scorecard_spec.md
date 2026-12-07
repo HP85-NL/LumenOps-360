@@ -79,8 +79,10 @@ SWITCH (
 )
 
 Heatmap Font =
-IF ( MAX ( mart_supplier_scorecard[is_low_volume] ), "#1B2A49", "#FFFFFF" )
+IF ( UPPER ( SELECTEDVALUE ( mart_supplier_scorecard[is_low_volume] ) ) IN { "TRUE", "1" }, "#1B2A49", "#FFFFFF" )
 ```
+
+`is_low_volume` arrives through ODBC as text ("true"/"false"), so `Heatmap Font` compares text rather than a Boolean.
 
 The OTIF measure weights each vendor by its number of due lines, so the overall figure is 68.4%, not a simple average of vendor percentages.
 

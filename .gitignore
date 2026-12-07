@@ -30,3 +30,6 @@ desktop.ini
 
 # dbt local user settings
 lumenops/.user.yml
+
+# Local Power BI backups
+*_backup_*.pbix
